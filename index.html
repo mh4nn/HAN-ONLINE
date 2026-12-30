@@ -16,17 +16,15 @@
 
 body{margin:0;background:#17251b;color:white;font-family:Arial;overflow:hidden;touch-action:none}
 
-header{height:48px;background:#202d23;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+header{height:48px;background:#202d23;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px}
 
 header b{color:#e8c77b;font-size:19px}
 
-#world{display:block;width:100vw;height:calc(100dvh - 48px);background:#477b43}
+canvas{display:block;width:100vw;height:calc(100dvh - 48px);image-rendering:pixelated}
 
-#pad{position:fixed;bottom:25px;left:25px;width:130px;height:130px;border-radius:50%;background:#ffffff33;border:2px solid #ffffff66;display:grid;place-items:center}
+#pad{position:fixed;bottom:24px;left:22px;width:130px;height:130px;border-radius:50%;background:#ffffff30;border:2px solid #ffffff70;display:grid;place-items:center}
 
-#stick{width:48px;height:48px;border-radius:50%;background:#eee9;border:2px solid white}
-
-#hint{position:fixed;right:15px;bottom:35px;background:#17251bd9;padding:12px;border-radius:10px;font-size:12px}
+#stick{width:48px;height:48px;border-radius:50%;background:#eee;border:2px solid #777}
 
 </style>
 
@@ -34,133 +32,181 @@ header b{color:#e8c77b;font-size:19px}
 
 <body>
 
-<header><b>⚔ HAN ONLINE</b><span>🏡 Köy meydanı</span><span>❤️ 100</span></header>
+<header><b>⚔ HAN ONLINE</b><span>🏘 Eski Kasaba</span><span>❤️ 100</span></header>
 
 <canvas id="world"></canvas>
 
 <div id="pad"><div id="stick"></div></div>
 
-<div id="hint">HAN ONLINE<br>Keşfe başla!</div>
-
 <script>
 
-const canvas=document.getElementById("world");
+const c=document.getElementById("world"),ctx=c.getContext("2d");
 
-const ctx=canvas.getContext("2d");
-
-let W,H,px=0,py=0,dx=0,dy=0;
-
-let cameraX=0,cameraY=0;
+let W,H,x=0,y=0,dx=0,dy=0,step=0,face=0;
 
 function resize(){
 
- W=canvas.width=innerWidth*devicePixelRatio;
+ W=innerWidth;H=innerHeight-48;
 
- H=canvas.height=(innerHeight-48)*devicePixelRatio;
-
- canvas.style.width=innerWidth+"px";
-
- canvas.style.height=(innerHeight-48)+"px";
+ c.width=W*devicePixelRatio;c.height=H*devicePixelRatio;
 
  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
-
- W=innerWidth;H=innerHeight-48;
 
 }
 
 resize();onresize=resize;
 
-px=0;py=0;
+const trees=[[-380,-230],[-300,270],[380,-300],[430,220],[-500,30],[510,-50],[40,-430],[140,430],[650,300],[-650,-350]];
 
-const trees=[[-300,-200],[-230,220],[300,-240],[370,180],[-450,50],[480,-80],[0,-380],[100,350]];
+const houses=[[-190,-160],[190,-190],[-220,190],[250,180],[520,-400],[-550,420]];
 
-const houses=[[-180,-120],[180,-150],[-200,160],[230,130]];
+function box(a,b,w,h,color){ctx.fillStyle=color;ctx.fillRect(a,b,w,h)}
 
-function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function tree(a,b){
+
+ box(a-6,b+12,12,25,"#68442b");
+
+ box(a-23,b-14,46,35,"#225b34");
+
+ box(a-17,b-29,34,28,"#367a3e");
+
+ box(a-8,b-24,10,9,"#57964c");
+
+}
+
+function house(a,b,i){
+
+ box(a-48,b-28,96,75,"#725039");
+
+ box(a-55,b-46,110,30,"#71392d");
+
+ box(a-45,b-60,90,20,"#934b38");
+
+ box(a-12,b+10,24,37,"#3d2b20");
+
+ box(a+23,b-13,16,17,"#a9d4d4");
+
+ box(a-39,b-13,16,17,"#a9d4d4");
+
+ box(a-10,b+8,20,3,"#a9845c");
+
+}
+
+function player(){
+
+ let walk=Math.sin(step)*3;
+
+ // shadow
+
+ ctx.fillStyle="#23352388";ctx.beginPath();ctx.ellipse(x,y+12,15,7,0,0,7);ctx.fill();
+
+ // legs
+
+ box(x-8,y+2+walk,7,12,"#49352a");
+
+ box(x+2,y+2-walk,7,12,"#49352a");
+
+ // boots
+
+ box(x-9,y+12+walk,9,5,"#29231e");
+
+ box(x+2,y+12-walk,9,5,"#29231e");
+
+ // cloak
+
+ box(x-12,y-10,24,17,"#315c83");
+
+ box(x-9,y+4,18,7,"#274665");
+
+ // arms
+
+ box(x-15,y-7,5,14,"#b77f56");
+
+ box(x+10,y-7,5,14,"#b77f56");
+
+ // head
+
+ box(x-8,y-23,16,17,"#d5a078");
+
+ // hair
+
+ box(x-9,y-26,18,7,"#513524");
+
+ box(x-9,y-22,4,8,"#513524");
+
+ // belt
+
+ box(x-11,y+1,22,4,"#b18a43");
+
+ // cape detail
+
+ box(x-5,y-8,10,3,"#d5b16a");
+
+}
 
 function draw(){
 
  ctx.clearRect(0,0,W,H);
 
- cameraX=px-W/2;cameraY=py-H/2;
+ ctx.save();ctx.translate(W/2-x,H/2-y);
 
- ctx.save();ctx.translate(-cameraX,-cameraY);
+ // land
 
- // Grass
+ box(x-W/2-100,y-H/2-100,W+200,H+200,"#548b49");
 
- rect(cameraX,cameraY,W,H,"#548b49");
+ for(let a=-1000;a<1000;a+=55)for(let b=-1000;b<1000;b+=55){
 
- // Grass details
-
- for(let x=Math.floor(cameraX/55)*55;x<cameraX+W;x+=55)
-
- for(let y=Math.floor(cameraY/55)*55;y<cameraY+H;y+=55){
-
- rect(x+12,y+15,3,3,"#78a957");
-
- rect(x+37,y+39,3,3,"#3e713d");
+ box(a+((b*3)%17),b+((a*2)%13),3,3,"#79a958");
 
  }
 
- // Roads
+ // roads
 
- rect(-1000,-55,2000,110,"#b49a70");
+ box(-1000,-48,2000,96,"#b49a70");
 
- rect(-55,-1000,110,2000,"#b49a70");
+ box(-48,-1000,96,2000,"#b49a70");
 
- rect(-1000,-4,2000,8,"#c7ae81");
+ box(-1000,-3,2000,6,"#c7ae81");
 
- rect(-4,-1000,8,2000,"#c7ae81");
+ // river and bridge
 
- // Houses
+ box(650,-1000,95,2000,"#397d9a");
 
- houses.forEach(([x,y],i)=>{
+ for(let b=-900;b<1000;b+=35)box(665,b,12,18,"#579cb2");
 
- rect(x-43,y-35,86,75,"#79543b");
+ box(640,-55,115,110,"#9c815d");
 
- rect(x-49,y-48,98,48,"#9b4936");
+ for(let a=645;a<750;a+=22)box(a,-53,5,106,"#62442e");
 
- rect(x-8,y+5,24,35,"#493323");
+ // buildings
 
- rect(x+24,y-22,13,15,"#b8d9db");
+ houses.forEach((h,i)=>house(h[0],h[1],i));
 
- rect(x-34,y-22,13,15,"#b8d9db");
+ // signboards
 
- });
+ box(-215,-240,42,7,"#4c3020");
 
- // Trees
+ box(200,-267,42,7,"#4c3020");
 
- trees.forEach(([x,y])=>{
+ // trees
 
- rect(x-7,y+8,14,25,"#69432b");
+ trees.forEach(t=>tree(t[0],t[1]));
 
- ctx.fillStyle="#245c35";ctx.beginPath();ctx.arc(x,y,27,0,Math.PI*2);ctx.fill();
+ // rocks
 
- ctx.fillStyle="#398044";ctx.beginPath();ctx.arc(x-10,y-10,17,0,Math.PI*2);ctx.fill();
+ [[-400,-350],[350,350],[450,-400]].forEach(([a,b])=>{
 
- });
-
- // Rocks
-
- [[-350,-320],[350,320],[420,-330]].forEach(([x,y])=>{
-
- ctx.fillStyle="#858b83";ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();
-
- ctx.fillStyle="#aeb5a9";ctx.beginPath();ctx.arc(x-5,y-6,7,0,Math.PI*2);ctx.fill();
+ box(a-13,b-8,26,18,"#777e78");box(a-7,b-14,13,9,"#aeb6a8");
 
  });
 
- // Player
-
- rect(px-10,py-12,20,25,"#315b9b");
-
- ctx.fillStyle="#e6b88d";ctx.beginPath();ctx.arc(px,py-17,9,0,Math.PI*2);ctx.fill();
-
- rect(px-12,py-28,24,7,"#513622");
+ player();
 
  ctx.restore();
 
- px+=dx*3;py+=dy*3;
+ x+=dx*2.7;y+=dy*2.7;
+
+ if(dx||dy)step+=0.18;
 
  requestAnimationFrame(draw);
 
@@ -168,39 +214,37 @@ function draw(){
 
 draw();
 
-// Touch joystick
-
 const pad=document.getElementById("pad"),stick=document.getElementById("stick");
 
 let active=false;
 
-function joystick(e){
+function move(e){
 
- const r=pad.getBoundingClientRect();
+ let r=pad.getBoundingClientRect(),a=e.clientX-r.left-r.width/2,b=e.clientY-r.top-r.height/2;
 
- let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);
+ let l=Math.hypot(a,b),m=40;
 
- const max=40,len=Math.hypot(x,y);
+ if(l>m){a=a/l*m;b=b/l*m}
 
- if(len>max){x=x/len*max;y=y/len*max}
+ stick.style.transform=`translate(${a}px,${b}px)`;
 
- stick.style.transform=`translate(${x}px,${y}px)`;
+ dx=a/m;dy=b/m;
 
- dx=x/max;dy=y/max;
+ if(Math.abs(dx)>Math.abs(dy))face=dx>0?1:3;else face=dy>0?0:2;
 
 }
 
-pad.addEventListener("pointerdown",e=>{active=true;pad.setPointerCapture(e.pointerId);joystick(e)});
+pad.onpointerdown=e=>{active=true;pad.setPointerCapture(e.pointerId);move(e)};
 
-pad.addEventListener("pointermove",e=>{if(active)joystick(e)});
+pad.onpointermove=e=>{if(active)move(e)};
 
-function stop(){active=false;dx=0;dy=0;stick.style.transform="translate(0,0)"}
+function stop(){active=false;dx=dy=0;stick.style.transform="translate(0,0)"}
 
-pad.addEventListener("pointerup",stop);
-
-pad.addEventListener("pointercancel",stop);
+pad.onpointerup=stop;pad.onpointercancel=stop;
 
 onkeydown=e=>{
+
+ dx=0;dy=0;
 
  if(e.key==="ArrowUp"||e.key==="w")dy=-1;
 
@@ -212,7 +256,7 @@ onkeydown=e=>{
 
 };
 
-onkeyup=()=>{dx=0;dy=0};
+onkeyup=()=>{dx=dy=0};
 
 </script>
 
