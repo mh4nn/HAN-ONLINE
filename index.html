@@ -6,75 +6,27 @@
 
 <meta charset="UTF-8">
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 
 <title>HAN ONLINE</title>
 
 <style>
 
-body {
+*{box-sizing:border-box}
 
-  margin: 0;
+body{margin:0;background:#17251b;color:white;font-family:Arial;overflow:hidden;touch-action:none}
 
-  background: #17251d;
+header{height:48px;background:#202d23;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
 
-  color: white;
+header b{color:#e8c77b;font-size:19px}
 
-  font-family: Arial, sans-serif;
+#world{display:block;width:100vw;height:calc(100dvh - 48px);background:#477b43}
 
-  text-align: center;
+#pad{position:fixed;bottom:25px;left:25px;width:130px;height:130px;border-radius:50%;background:#ffffff33;border:2px solid #ffffff66;display:grid;place-items:center}
 
-}
+#stick{width:48px;height:48px;border-radius:50%;background:#eee9;border:2px solid white}
 
-h1 { color: #e5c477; }
-
-#game {
-
-  width: 100%;
-
-  height: 70vh;
-
-  background: #355b3b;
-
-  position: relative;
-
-  overflow: hidden;
-
-}
-
-#player {
-
-  position: absolute;
-
-  width: 35px;
-
-  height: 35px;
-
-  background: #e5c477;
-
-  border: 3px solid #382b1b;
-
-  border-radius: 8px;
-
-  left: 50%;
-
-  top: 50%;
-
-}
-
-#controls { margin: 12px; }
-
-button {
-
-  font-size: 24px;
-
-  padding: 12px 20px;
-
-  margin: 4px;
-
-  border-radius: 10px;
-
-}
+#hint{position:fixed;right:15px;bottom:35px;background:#17251bd9;padding:12px;border-radius:10px;font-size:12px}
 
 </style>
 
@@ -82,47 +34,185 @@ button {
 
 <body>
 
-<h1>HAN ONLINE</h1>
+<header><b>⚔ HAN ONLINE</b><span>🏡 Köy meydanı</span><span>❤️ 100</span></header>
 
-<p>Orta Çağ'a hoş geldin!</p>
+<canvas id="world"></canvas>
 
-<div id="game">
+<div id="pad"><div id="stick"></div></div>
 
-  <div id="player"></div>
-
-</div>
-
-<div id="controls">
-
-  <button onclick="move(0,-20)">⬆️</button><br>
-
-  <button onclick="move(-20,0)">⬅️</button>
-
-  <button onclick="move(0,20)">⬇️</button>
-
-  <button onclick="move(20,0)">➡️</button>
-
-</div>
+<div id="hint">HAN ONLINE<br>Keşfe başla!</div>
 
 <script>
 
-let x = 0, y = 0;
+const canvas=document.getElementById("world");
 
-function move(dx,dy) {
+const ctx=canvas.getContext("2d");
 
-  const p = document.getElementById("player");
+let W,H,px=0,py=0,dx=0,dy=0;
 
-  const game = document.getElementById("game");
+let cameraX=0,cameraY=0;
 
-  x = Math.max(0, Math.min(game.clientWidth-41, x+dx));
+function resize(){
 
-  y = Math.max(0, Math.min(game.clientHeight-41, y+dy));
+ W=canvas.width=innerWidth*devicePixelRatio;
 
-  p.style.left = x + "px";
+ H=canvas.height=(innerHeight-48)*devicePixelRatio;
 
-  p.style.top = y + "px";
+ canvas.style.width=innerWidth+"px";
+
+ canvas.style.height=(innerHeight-48)+"px";
+
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+
+ W=innerWidth;H=innerHeight-48;
 
 }
+
+resize();onresize=resize;
+
+px=0;py=0;
+
+const trees=[[-300,-200],[-230,220],[300,-240],[370,180],[-450,50],[480,-80],[0,-380],[100,350]];
+
+const houses=[[-180,-120],[180,-150],[-200,160],[230,130]];
+
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+
+function draw(){
+
+ ctx.clearRect(0,0,W,H);
+
+ cameraX=px-W/2;cameraY=py-H/2;
+
+ ctx.save();ctx.translate(-cameraX,-cameraY);
+
+ // Grass
+
+ rect(cameraX,cameraY,W,H,"#548b49");
+
+ // Grass details
+
+ for(let x=Math.floor(cameraX/55)*55;x<cameraX+W;x+=55)
+
+ for(let y=Math.floor(cameraY/55)*55;y<cameraY+H;y+=55){
+
+ rect(x+12,y+15,3,3,"#78a957");
+
+ rect(x+37,y+39,3,3,"#3e713d");
+
+ }
+
+ // Roads
+
+ rect(-1000,-55,2000,110,"#b49a70");
+
+ rect(-55,-1000,110,2000,"#b49a70");
+
+ rect(-1000,-4,2000,8,"#c7ae81");
+
+ rect(-4,-1000,8,2000,"#c7ae81");
+
+ // Houses
+
+ houses.forEach(([x,y],i)=>{
+
+ rect(x-43,y-35,86,75,"#79543b");
+
+ rect(x-49,y-48,98,48,"#9b4936");
+
+ rect(x-8,y+5,24,35,"#493323");
+
+ rect(x+24,y-22,13,15,"#b8d9db");
+
+ rect(x-34,y-22,13,15,"#b8d9db");
+
+ });
+
+ // Trees
+
+ trees.forEach(([x,y])=>{
+
+ rect(x-7,y+8,14,25,"#69432b");
+
+ ctx.fillStyle="#245c35";ctx.beginPath();ctx.arc(x,y,27,0,Math.PI*2);ctx.fill();
+
+ ctx.fillStyle="#398044";ctx.beginPath();ctx.arc(x-10,y-10,17,0,Math.PI*2);ctx.fill();
+
+ });
+
+ // Rocks
+
+ [[-350,-320],[350,320],[420,-330]].forEach(([x,y])=>{
+
+ ctx.fillStyle="#858b83";ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();
+
+ ctx.fillStyle="#aeb5a9";ctx.beginPath();ctx.arc(x-5,y-6,7,0,Math.PI*2);ctx.fill();
+
+ });
+
+ // Player
+
+ rect(px-10,py-12,20,25,"#315b9b");
+
+ ctx.fillStyle="#e6b88d";ctx.beginPath();ctx.arc(px,py-17,9,0,Math.PI*2);ctx.fill();
+
+ rect(px-12,py-28,24,7,"#513622");
+
+ ctx.restore();
+
+ px+=dx*3;py+=dy*3;
+
+ requestAnimationFrame(draw);
+
+}
+
+draw();
+
+// Touch joystick
+
+const pad=document.getElementById("pad"),stick=document.getElementById("stick");
+
+let active=false;
+
+function joystick(e){
+
+ const r=pad.getBoundingClientRect();
+
+ let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);
+
+ const max=40,len=Math.hypot(x,y);
+
+ if(len>max){x=x/len*max;y=y/len*max}
+
+ stick.style.transform=`translate(${x}px,${y}px)`;
+
+ dx=x/max;dy=y/max;
+
+}
+
+pad.addEventListener("pointerdown",e=>{active=true;pad.setPointerCapture(e.pointerId);joystick(e)});
+
+pad.addEventListener("pointermove",e=>{if(active)joystick(e)});
+
+function stop(){active=false;dx=0;dy=0;stick.style.transform="translate(0,0)"}
+
+pad.addEventListener("pointerup",stop);
+
+pad.addEventListener("pointercancel",stop);
+
+onkeydown=e=>{
+
+ if(e.key==="ArrowUp"||e.key==="w")dy=-1;
+
+ if(e.key==="ArrowDown"||e.key==="s")dy=1;
+
+ if(e.key==="ArrowLeft"||e.key==="a")dx=-1;
+
+ if(e.key==="ArrowRight"||e.key==="d")dx=1;
+
+};
+
+onkeyup=()=>{dx=0;dy=0};
 
 </script>
 
