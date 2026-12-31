@@ -360,14 +360,29 @@ function move(e){
 
 }
 
+pad.addEventListener("touchstart",e=>{
+e.preventDefault();
+active=true;
+move(e.touches[0]);
+},{passive:false});
+
+pad.addEventListener("touchmove",e=>{
+e.preventDefault();
+if(active)move(e.touches[0]);
+},{passive:false});
+
+pad.addEventListener("touchend",stop);
+pad.addEventListener("touchcancel",stop);
+
 pad.onpointerdown=e=>{
-
- active=true;pad.setPointerCapture(e.pointerId);move(e);
-
+active=true;
+pad.setPointerCapture(e.pointerId);
+move(e);
 };
 
-pad.onpointermove=e=>{if(active)move(e)};
-
+pad.onpointermove=e=>{
+if(active)move(e);
+};
 function stop(){
 
  active=false;dx=dy=0;
